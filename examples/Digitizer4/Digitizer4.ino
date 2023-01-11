@@ -481,7 +481,7 @@ void ProcessJoystickData() {
         }
         break;
     }
-    if (buttons != buttons_cur) {
+    if (buttons != (uint32_t) buttons_cur) {
       if (joystick.joystickType() == JoystickController::PS3) {
         joystick.setLEDs((buttons >> 12) & 0xf); //  try to get to TRI/CIR/X/SQuare
       } else {
@@ -561,6 +561,9 @@ void tft_JoystickData() {
             something_changed = true;
           }
           break;
+       default:
+          break;
+          
      }
     if (something_changed) {
 #define MOUSE_DATA_X 100
