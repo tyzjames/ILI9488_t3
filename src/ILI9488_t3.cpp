@@ -359,7 +359,7 @@ void ILI9488_t3::updateScreen(void)					// call to say update the screen now.
 				// main code and break up into transactions...
 				RAFB * pfbPixel_row = &_pfbtft[ start_y*_width + start_x];
 				#ifdef ILI9488_USES_PALLET
-				for (uint16_t y = start_y; y < end_y; y++) {
+				for (uint16_t y = start_y; y <= end_y; y++) {
 					RAFB * pfbPixel = pfbPixel_row;
 					for (uint16_t x = start_x; x < end_x; x++) {
 						write16BitColor(_pallet[*pfbPixel++]);
@@ -373,7 +373,7 @@ void ILI9488_t3::updateScreen(void)					// call to say update the screen now.
 				#elif defined(ENABLE_EXT_DMA_UPDATES)
 
 				maybeUpdateTCR(_tcr_dc_not_assert | LPSPI_TCR_FRAMESZ(23) | LPSPI_TCR_CONT);
-				for (uint16_t y = start_y; y < end_y; y++) {
+				for (uint16_t y = start_y; y <= end_y; y++) {
 					RAFB * pfbPixel = pfbPixel_row;
 					for (uint16_t x = start_x; x < end_x; x++) {
 						_pimxrt_spi->TDR = *pfbPixel++;
@@ -395,7 +395,7 @@ void ILI9488_t3::updateScreen(void)					// call to say update the screen now.
 				}
 
 				#else
-				for (uint16_t y = start_y; y < end_y; y++) {
+				for (uint16_t y = start_y; y <= end_y; y++) {
 					RAFB * pfbPixel = pfbPixel_row;
 					for (uint16_t x = start_x; x < end_x; x++) {
 						write16BitColor(*pfbPixel++);
