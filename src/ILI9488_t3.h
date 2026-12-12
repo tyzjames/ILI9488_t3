@@ -58,6 +58,7 @@
 
 #ifdef __cplusplus
 #include "Arduino.h"
+#include "Adafruit_GFX.h"
 #include <DMAChannel.h>
 #endif
 #include <stdint.h>
@@ -77,8 +78,8 @@ typedef uint8_t RAFB;
 #elif defined(__IMXRT1052__) || defined(__IMXRT1062__)
 #define ENABLE_ILI9488_FRAMEBUFFER
 // define ILI9488_USES_PALLET if you wish to force T4 to use 8 bit buffer instead of 16 bit
-//#define ILI9488_USES_PALLET
-//#define ENABLE_EXT_DMA_UPDATES  // This is only valid for those T4.1 which have external memory. 
+// #define ILI9488_USES_PALLET
+#define ENABLE_EXT_DMA_UPDATES  // This is only valid for those T4.1 which have external memory. 
 
 #ifndef ARDUINO_TEENSY41
 #undef ENABLE_EXT_DMA_UPDATES
@@ -259,16 +260,15 @@ typedef struct {
 #define ILI9488_SPICLOCK_READ 2000000
 #endif
 #elif defined(__IMXRT1052__) || defined(__IMXRT1062__)  // Teensy 4.x
-#define ILI9488_SPICLOCK 30000000
-//#define ILI9488_SPICLOCK 72000000
+#define ILI9488_SPICLOCK 64000000
+// #define ILI9488_SPICLOCK 96000000
 #define ILI9488_SPICLOCK_READ 4000000
 #else
-#define ILI9488_SPICLOCK 30000000
+#define ILI9488_SPICLOCK 64000000
 #define ILI9488_SPICLOCK_READ 2000000
 #endif
 
-class ILI9488_t3 : public Print
-{
+class ILI9488_t3 : public Adafruit_GFX {
   public:
 	ILI9488_t3(SPIClass *SPIWire, uint8_t _CS, uint8_t _DC, uint8_t _RST = 255, uint8_t _MOSI=255, uint8_t _SCLK=255, uint8_t _MISO=255); 
 	ILI9488_t3(uint8_t _CS, uint8_t _DC, uint8_t _RST = 255, uint8_t _MOSI=255, uint8_t _SCLK=255, uint8_t _MISO=255);
@@ -365,6 +365,7 @@ class ILI9488_t3 : public Print
 	void drawRoundRect(int16_t x0, int16_t y0, int16_t w, int16_t h, int16_t radius, uint16_t color);
 	void fillRoundRect(int16_t x0, int16_t y0, int16_t w, int16_t h, int16_t radius, uint16_t color);
 	void drawBitmap(int16_t x, int16_t y, const uint8_t *bitmap, int16_t w, int16_t h, uint16_t color);
+	void drawRGBBitmap(int16_t x, int16_t y, uint16_t *bitmap, int16_t w, int16_t h);
 	void drawChar(int16_t x, int16_t y, unsigned char c, uint16_t color, uint16_t bg, uint8_t size_x, uint8_t size_y);
 	void inline drawChar(int16_t x, int16_t y, unsigned char c, uint16_t color, uint16_t bg, uint8_t size) 
 	    { drawChar(x, y, c, color, bg, size);}
@@ -417,8 +418,8 @@ class ILI9488_t3 : public Print
 	void setFont(const ILI9341_t3_font_t &f);
     void setFont(const GFXfont *f = NULL);
 	void setFontAdafruit(void) { setFont(); }
-	void drawFontChar(unsigned int c);
-	void drawGFXFontChar(unsigned int c);
+	FLASHMEM void drawFontChar(unsigned int c);
+	FLASHMEM void drawGFXFontChar(unsigned int c);
 
     void getTextBounds(const uint8_t *buffer, uint16_t len, int16_t x, int16_t y,
       int16_t *x1, int16_t *y1, uint16_t *w, uint16_t *h);
@@ -533,6 +534,10 @@ class ILI9488_t3 : public Print
 		#ifdef ENABLE_ILI9488_FRAMEBUFFER
     _updateChangedAreasOnly = updateChangedOnly;
 		#endif
+  }
+
+  bool getUpdateChangedAreasOnly() {
+	return this->_updateChangedAreasOnly;
   }
 
 

@@ -50,6 +50,7 @@
 
 #include "ILI9488_t3.h"
 #include <SPI.h>
+#include <Adafruit_GFX.h>
 
 // Teensy 3.1 can only generate 30 MHz SPI when running at 120 MHz (overclock)
 // At all other speeds, spi_port->beginTransaction() will use the fastest available clock
@@ -99,7 +100,7 @@ volatile uint32_t 	ILI9488_t3::_dma_pixel_index = 0;
 
 // Constructor when using hardware SPI.  Faster, but must use SPI pins
 // specific to each board type (e.g. 11,13 for Uno, 51,52 for Mega, etc.)
-ILI9488_t3::ILI9488_t3(uint8_t cs, uint8_t dc, uint8_t rst, uint8_t mosi, uint8_t sclk, uint8_t miso)
+ILI9488_t3::ILI9488_t3(uint8_t cs, uint8_t dc, uint8_t rst, uint8_t mosi, uint8_t sclk, uint8_t miso): Adafruit_GFX(240, 240)
 {
 	spi_port = nullptr;
 
@@ -138,7 +139,7 @@ ILI9488_t3::ILI9488_t3(uint8_t cs, uint8_t dc, uint8_t rst, uint8_t mosi, uint8_
 	setTextSize(textsize);
 }
 
-ILI9488_t3::ILI9488_t3(SPIClass *SPIWire, uint8_t cs, uint8_t dc, uint8_t rst, uint8_t mosi, uint8_t sclk, uint8_t miso)
+ILI9488_t3::ILI9488_t3(SPIClass *SPIWire, uint8_t cs, uint8_t dc, uint8_t rst, uint8_t mosi, uint8_t sclk, uint8_t miso): Adafruit_GFX(240, 240)
 {
 	spi_port = SPIWire;
 
@@ -1746,20 +1747,41 @@ void ILI9488_t3::writeRectNBPP(int16_t x, int16_t y, int16_t w, int16_t h,  uint
 }
 
 static const uint8_t init_commands[] = {
-	16, 0xE0, 0x00,0x03, 0x09, 0x08, 0x16, 0x0A, 0x3F, 0x78, 0x4C, 0x09, 0x0A, 0x08, 0x16, 0x1A, 0x0F,
-	16, 0XE1, 0x00, 0x16, 0x19, 0x03, 0x0F, 0x05, 0x32, 0x45, 0x46, 0x04, 0x0E, 0x0D, 0x35, 0x37, 0x0F,
-	3, 0XC0, 0x17, 0x15,
+	// From Buydisplay to reduce noise
+	16, 0xE0, 0x00,0x08, 0x0C, 0x02, 0x0E, 0x04, 0x30, 0x45, 0x47, 0x04, 0x0C, 0x0A, 0x2E, 0x34, 0x0F,
+	16, 0XE1, 0x00, 0x11, 0x0D, 0x01, 0x0F, 0x05, 0x39, 0x36, 0x51, 0x06, 0x0F, 0x0D, 0x33, 0x37, 0x0F,
+	3, 0XC0, 0x0f, 0x0f,
 	2, 0xC1, 0x41,       //Power Control 2
-	4, 0xC5, 0x00, 0x12, 0x80,        //Power Control 3
+	2, 0xC2, 0x22,
+	4, 0xC5, 0x00, 0x53, 0x80,        //Power Control 3
 	2, 0x36, 0x48,      //Memory Access
 	2, 0x3A, 0x66,      // Interface Pixel Format, 18bit
 	2, 0xB0, 0x80,      // Interface Mode Control
-	2, 0xB1, 0xA0,      //Frame rate, 60hz
+	2, 0xB1, 0xA0,     //Frame rate, 60hz
 	2, 0xB4, 0x02,      //Display Inversion Control
+	2, 0x21, 0,            //Invert display !!!  ADDED BY JAMES for MC4PRO
 	1, 0XB6, 			//Display Function Control  RGB/MCU Interface Control
+	1, 0xB7, 0xC6,
 	2, 0x02, 0x02,		//MCU
 	2, 0xE9, 0x00,      // Set Image Functio,Disable 24 bit data
 	5, 0xF7, 0xA9, 0x51, 0x2C, 0x82,          // Adjust Control
+
+	// Original
+	// 16, 0xE0, 0x00,0x03, 0x09, 0x08, 0x16, 0x0A, 0x3F, 0x78, 0x4C, 0x09, 0x0A, 0x08, 0x16, 0x1A, 0x0F,
+	// 16, 0XE1, 0x00, 0x16, 0x19, 0x03, 0x0F, 0x05, 0x32, 0x45, 0x46, 0x04, 0x0E, 0x0D, 0x35, 0x37, 0x0F,
+	// 3, 0XC0, 0x17, 0x15,
+	// 2, 0xC1, 0x41,       //Power Control 2
+	// 4, 0xC5, 0x00, 0x12, 0x80,        //Power Control 3
+	// 2, 0x36, 0x48,      //Memory Access
+	// 2, 0x3A, 0x66,      // Interface Pixel Format, 18bit
+	// 2, 0xB0, 0x80,      // Interface Mode Control
+	// 2, 0xB1, 0xA0,      //Frame rate, 60hz
+	// 2, 0xB4, 0x02,      //Display Inversion Control
+	// 2, 0x21, 0,            //Invert display !!!  ADDED BY JAMES for MC4PRO
+	// 1, 0XB6, 			//Display Function Control  RGB/MCU Interface Control
+	// 2, 0x02, 0x02,		//MCU
+	// 2, 0xE9, 0x00,      // Set Image Functio,Disable 24 bit data
+	// 5, 0xF7, 0xA9, 0x51, 0x2C, 0x82,          // Adjust Control
 
 	//4, 0xE8, 0x85, 0x00, 0x78,
 	//6, 0xCB, 0x39, 0x2C, 0x00, 0x34, 0x02,
@@ -1940,7 +1962,7 @@ void ILI9488_t3::begin(uint32_t clock)
 	beginSPITransaction();
 	writecommand_last(ILI9488_DISPON);    // Display on
 	endSPITransaction();
-	Serial.println("ILI9488_t3::begin - End"); Serial.flush();
+	// Serial.println("ILI9488_t3::begin - End"); Serial.flush();
 }
 
 
@@ -2342,6 +2364,21 @@ void ILI9488_t3::drawBitmap(int16_t x, int16_t y,
   }
 }
 
+
+void ILI9488_t3::drawRGBBitmap(int16_t x, int16_t y,
+			    uint16_t *bitmap, int16_t w, int16_t h) {
+
+  int16_t i, j, byteWidth = (w + 7) / 8;
+
+  for(j=0; j<h; j++) {
+    for(i=0; i<w; i++ ) {
+		drawPixel(x+i, y+j, bitmap[j * w + i]);
+    }
+  }
+}
+
+
+
 // overwrite functions from class Print:
 
 size_t ILI9488_t3::write(uint8_t c) {
@@ -2703,7 +2740,7 @@ void ILI9488_t3::setFont(const GFXfont *f) {
         		indexx_max = i;
         	}
         }
-        Serial.printf("Set GFX Font(%x): Y: %d %d(%c) %d(%c) X: %d(%c) %d(%c)\n", (uint32_t)f, f->yAdvance, 
+        // Serial.printf("Set GFX Font(%x): Y: %d %d(%c) %d(%c) X: %d(%c) %d(%c)\n", (uint32_t)f, f->yAdvance, 
         	miny_offset, index_min + f->first, max_delta, index_max + f->first,
         	minx_offset, indexx_min + f->first, maxx_overlap, indexx_max + f->first);
 #endif
